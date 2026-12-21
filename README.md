@@ -114,6 +114,12 @@ VERSION=0.1.0 BUILD_NUMBER=1 ./script/package_dmg.sh
 
 要用 Developer ID 签名并公证，设置 `SIGN_IDENTITY="Developer ID Application: …"` 和 `NOTARY_PROFILE=<notarytool 配置名>`。完整步骤见 [docs/RELEASE.md](docs/RELEASE.md)。
 
+## 支持作者
+
+Eave 免费开源。如果它帮到了你，可以[请作者喝杯咖啡](https://buy.stripe.com/6oU9AS6nSbMR9am47I5AQ00)：每份 3 美元，可以选份数，用银行卡、Apple Pay 等付款，由 Stripe 处理。付款页上的收款方名称是 Evalkite。
+
+给仓库点个 Star、提 Issue 反馈问题，同样是很大的支持。
+
 ## 致谢
 
 Eave 是从头写的，过程中参考了这些项目的思路：

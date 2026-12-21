@@ -114,6 +114,12 @@ VERSION=0.1.0 BUILD_NUMBER=1 ./script/package_dmg.sh
 
 To sign with Developer ID and notarize, set `SIGN_IDENTITY="Developer ID Application: …"` and `NOTARY_PROFILE=<notarytool profile>`. See [docs/RELEASE.md](docs/RELEASE.md) for every step.
 
+## Support
+
+Eave is free and open source. If it helps you, you can [buy the author a coffee](https://buy.stripe.com/6oU9AS6nSbMR9am47I5AQ00): $3 each, pick as many as you like, and pay by card, Apple Pay and more through Stripe. The payee shown on the checkout page is Evalkite.
+
+Starring the repo and reporting issues help a lot too.
+
 ## Acknowledgements
 
 Eave was written from scratch, with ideas learned from these projects:
