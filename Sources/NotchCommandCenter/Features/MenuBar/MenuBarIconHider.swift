@@ -39,10 +39,14 @@ final class MenuBarIconHider {
     private let pointer: @MainActor () -> CGPoint
     private let windows: @MainActor () -> [MenuBarWindowInfo]
     private let screens: @MainActor () -> [MenuBarScreen]
+    private let runningApps: @MainActor () -> [MenuBarRunningApp]
     private let startsTimer: Bool
 
     private var isEnabled = false
     private var state = MenuBarRevealState()
+    /// The apps the user keeps.
+    private var kept: [String] = []
+    /// Those, their running helpers and Eave.
     private var allowed: [String] = []
     /// The list the menu bar is restricted to now.
     private var held: [String]?
@@ -50,6 +54,7 @@ final class MenuBarIconHider {
     /// A list the system refused; not asked again until the settings change.
     private var refused: [String]?
     private var timer: Timer?
+    private var runningAppsObservation: NSKeyValueObservation?
 
     init(
         visibility: MenuBarVisibilityRestricting = MenuBarVisibility(),
@@ -59,6 +64,7 @@ final class MenuBarIconHider {
         pointer: @escaping @MainActor () -> CGPoint = { NSEvent.mouseLocation },
         windows: @escaping @MainActor () -> [MenuBarWindowInfo] = MenuBarIconHider.onScreenWindows,
         screens: @escaping @MainActor () -> [MenuBarScreen] = MenuBarScreen.current,
+        runningApps: @escaping @MainActor () -> [MenuBarRunningApp] = MenuBarIconHider.runningApps,
         startsTimer: Bool = true
     ) {
         self.visibility = visibility
@@ -68,6 +74,7 @@ final class MenuBarIconHider {
         self.pointer = pointer
         self.windows = windows
         self.screens = screens
+        self.runningApps = runningApps
         self.startsTimer = startsTimer
     }
 
@@ -75,8 +82,8 @@ final class MenuBarIconHider {
 
     func apply(_ settings: AppSettings) {
         let wantsOn = settings.menuBarHidingEnabled && visibility.isAvailable
-        var seen = Set<String>()
-        let newAllowed = (settings.menuBarAlwaysShown + [ownBundleIdentifier]).filter { seen.insert($0).inserted }
+        kept = settings.menuBarAlwaysShown
+        let newAllowed = wantsOn ? makeAllowed() : []
         if newAllowed != allowed || wantsOn != isEnabled {
             refused = nil
         }
@@ -91,6 +98,23 @@ final class MenuBarIconHider {
             startTimer()
         }
         sync()
+    }
+
+    /// A kept app's icon may belong to a helper inside it, which can start
+    /// after the app, or after Eave.
+    func runningAppsChanged() {
+        guard isEnabled else { return }
+        let newAllowed = makeAllowed()
+        guard newAllowed != allowed else { return }
+        refused = nil
+        allowed = newAllowed
+        sync()
+    }
+
+    private func makeAllowed() -> [String] {
+        var seen = Set<String>()
+        return (MenuBarAllowList.make(kept: kept, running: runningApps()) + [ownBundleIdentifier])
+            .filter { seen.insert($0).inserted }
     }
 
     /// Reads the pointer and moves between shown and tucked away.
@@ -127,6 +151,7 @@ final class MenuBarIconHider {
         state = MenuBarRevealState()
         timer?.invalidate()
         timer = nil
+        runningAppsObservation = nil
         release()
     }
 
@@ -172,6 +197,17 @@ final class MenuBarIconHider {
         timer.tolerance = 0.03
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        // Launch notifications skip apps without a Dock icon; this does not.
+        runningAppsObservation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
+            Task { @MainActor in self?.runningAppsChanged() }
+        }
+    }
+
+    nonisolated static func runningApps() -> [MenuBarRunningApp] {
+        NSWorkspace.shared.runningApplications.compactMap { app in
+            guard let bundleIdentifier = app.bundleIdentifier, let path = app.bundleURL?.path else { return nil }
+            return MenuBarRunningApp(bundleIdentifier: bundleIdentifier, bundlePath: path)
+        }
     }
 
     /// Owner, level and frame of every window on screen; none of these needs

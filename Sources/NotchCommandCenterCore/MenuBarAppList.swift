@@ -82,3 +82,33 @@ public struct MenuBarAppList: Equatable, Sendable {
         return inner.hasSuffix(".app") && !inner.dropLast(4).contains(".app/")
     }
 }
+
+/// A running app: who it is and where its bundle is.
+public struct MenuBarRunningApp: Equatable, Sendable {
+    public var bundleIdentifier: String
+    public var bundlePath: String
+
+    public init(bundleIdentifier: String, bundlePath: String) {
+        self.bundleIdentifier = bundleIdentifier
+        self.bundlePath = bundlePath
+    }
+}
+
+public enum MenuBarAllowList {
+    /// What to allow so the kept apps' icons stay: the apps themselves, then
+    /// the helpers running from inside a kept app's bundle. Some apps' icons
+    /// belong to such a helper, which has a bundle identifier of its own.
+    public static func make(kept: [String], running: [MenuBarRunningApp]) -> [String] {
+        var seen = Set<String>()
+        let apps = kept.filter { seen.insert($0).inserted }
+        let roots = running.filter { seen.contains($0.bundleIdentifier) }.map {
+            $0.bundlePath.hasSuffix("/") ? $0.bundlePath : $0.bundlePath + "/"
+        }
+        let helpers = running
+            .filter { app in roots.contains { app.bundlePath.hasPrefix($0) } }
+            .map(\.bundleIdentifier)
+            .sorted()
+            .filter { seen.insert($0).inserted }
+        return apps + helpers
+    }
+}

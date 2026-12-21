@@ -55,4 +55,25 @@ struct MenuBarAppListTests {
         #expect(kept.systemIcons == [.search])
         #expect(MenuBarAppList.make(from: [], kept: [], ownBundleIdentifier: "com.own").systemIcons.isEmpty)
     }
+
+    @Test("a kept app's helpers running from inside its bundle are allowed with it")
+    func helpersOfKeptApps() {
+        let running = [
+            MenuBarRunningApp(bundleIdentifier: "com.lark", bundlePath: "/Applications/Lark.app"),
+            MenuBarRunningApp(
+                bundleIdentifier: "com.lark.helper",
+                bundlePath: "/Applications/Lark.app/Contents/Frameworks/Lark Framework.framework/Versions/1/Helpers/Lark Helper.app"
+            ),
+            MenuBarRunningApp(
+                bundleIdentifier: "com.lark.helper",
+                bundlePath: "/Applications/Lark.app/Contents/Frameworks/Lark Framework.framework/Versions/1/Helpers/Lark Helper (GPU).app"
+            ),
+            MenuBarRunningApp(bundleIdentifier: "com.larkspur", bundlePath: "/Applications/Lark.app.backup/Larkspur.app"),
+            MenuBarRunningApp(bundleIdentifier: "com.docker", bundlePath: "/Applications/Docker.app"),
+            MenuBarRunningApp(bundleIdentifier: "com.docker.helper", bundlePath: "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app"),
+        ]
+        #expect(MenuBarAllowList.make(kept: ["com.wechat", "com.lark"], running: running) == ["com.wechat", "com.lark", "com.lark.helper"])
+        #expect(MenuBarAllowList.make(kept: ["com.wechat"], running: running) == ["com.wechat"])
+        #expect(MenuBarAllowList.make(kept: ["com.lark", "com.lark.helper"], running: running) == ["com.lark", "com.lark.helper"])
+    }
 }

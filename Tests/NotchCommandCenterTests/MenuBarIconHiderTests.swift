@@ -64,6 +64,7 @@ struct MenuBarIconHiderTests {
         var now: TimeInterval = 0
         var pointer = CGPoint(x: 400, y: 500)
         var windows: [MenuBarWindowInfo] = []
+        var runningApps: [MenuBarRunningApp] = []
     }
 
     private func makeHider(_ driver: Driver) -> MenuBarIconHider {
@@ -75,6 +76,7 @@ struct MenuBarIconHiderTests {
             pointer: { driver.pointer },
             windows: { driver.windows },
             screens: { [Self.screen] },
+            runningApps: { driver.runningApps },
             startsTimer: false
         )
     }
@@ -212,5 +214,36 @@ struct MenuBarIconHiderTests {
         hider.toggleReveal()
         #expect(visibility.calls.isEmpty)
         #expect(!hider.isAvailable)
+    }
+
+    @Test("a kept app's helper is allowed with it, also when the app opens later")
+    func helpers() {
+        let driver = Driver()
+        let lark = MenuBarRunningApp(bundleIdentifier: "com.lark", bundlePath: "/Applications/Lark.app")
+        let helper = MenuBarRunningApp(
+            bundleIdentifier: "com.lark.helper", bundlePath: "/Applications/Lark.app/Contents/Helpers/Lark Helper.app"
+        )
+        let hider = makeHider(driver)
+        hider.apply(settings(enabled: true, shown: ["com.lark"]))
+        #expect(visibility.calls == ["restrict:com.lark,own"])
+
+        driver.runningApps = [lark, helper]
+        hider.runningAppsChanged()
+        #expect(visibility.calls.last == "restrict:com.lark,com.lark.helper,own")
+
+        // An app that is not kept opening changes nothing.
+        let count = visibility.calls.count
+        driver.runningApps.append(MenuBarRunningApp(bundleIdentifier: "com.other", bundlePath: "/Applications/Other.app"))
+        hider.runningAppsChanged()
+        #expect(visibility.calls.count == count)
+    }
+
+    @Test("running apps are not watched while the switch is off")
+    func helpersWhileOff() {
+        let driver = Driver()
+        let hider = makeHider(driver)
+        hider.apply(settings(enabled: false, shown: ["com.lark"]))
+        hider.runningAppsChanged()
+        #expect(visibility.calls.isEmpty)
     }
 }
