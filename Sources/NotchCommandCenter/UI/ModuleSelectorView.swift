@@ -134,7 +134,7 @@ struct NotchSurfaceControls: View {
 
             NotchIconButton(
                 symbol: model.isPinned ? "pin.fill" : "pin",
-                accessibilityLabel: model.isPinned ? L10n.text(.unpin) : L10n.text(.pin),
+                accessibilityLabel: model.isPinned ? L10n.text(.menuUnpinNotch) : L10n.text(.menuPinNotch),
                 size: 24,
                 symbolSize: 12,
                 tint: model.isPinned ? NotchTheme.textPrimary : NotchTheme.textSecondary

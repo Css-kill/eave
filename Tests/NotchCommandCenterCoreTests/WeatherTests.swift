@@ -128,7 +128,7 @@ struct WeatherTests {
                 authorization: .denied,
                 diagnosticDetail: nil,
                 language: .simplifiedChinese
-            ) == "天气不可用 - 位置已关闭"
+            ) == "天气不可用：定位已关闭"
         )
         #expect(
             WeatherEmptyStateMessage.text(
