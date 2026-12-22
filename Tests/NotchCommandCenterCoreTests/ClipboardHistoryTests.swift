@@ -114,6 +114,44 @@ struct ClipboardHistoryTests {
         #expect(ClipboardHistoryPage(entries: [], index: 3, perPage: 50).pageCount == 1)
     }
 
+    @Test("folded groups leave their room on the page to recent entries")
+    func foldedGroupsMakeRoom() {
+        var history = ClipboardHistory(limit: 100)
+        history.record("pinned")
+        history.togglePin(history.entries[0].id)
+        for index in 0..<6 {
+            history.record("a\(index)")
+            history.record("b\(index)")
+            history.combine(history.entries[0].id, onto: history.entries[1].id)
+        }
+        for index in 0..<12 { history.record("item \(index)") }
+
+        let open = ClipboardHistoryPage(entries: history.entries, index: 0, perPage: 10)
+        let folded = ClipboardHistoryPage(entries: history.entries, index: 0, perPage: 10, foldsGroups: true)
+
+        #expect(open.groupCount == 6)
+        #expect(open.recentEntries.count == 3)
+        #expect(folded.groupCount == 6)
+        #expect(folded.pinnedEntries.map(\.text) == ["pinned"])
+        #expect(folded.recentEntries.count == 9)
+        #expect(folded.pageCount == 2)
+    }
+
+    @Test("a history of nothing but folded groups still counts them")
+    func onlyFoldedGroups() {
+        var history = ClipboardHistory(limit: 10)
+        history.record("a")
+        history.record("b")
+        history.combine(history.entries[0].id, onto: history.entries[1].id)
+
+        let page = ClipboardHistoryPage(entries: history.entries, index: 0, perPage: 10, foldsGroups: true)
+
+        #expect(page.visibleEntriesCount == 0)
+        #expect(page.groupCount == 1)
+        #expect(!page.isEmpty)
+        #expect(ClipboardHistoryPage(entries: [], index: 0, perPage: 10, foldsGroups: true).isEmpty)
+    }
+
     @Test("clears all clipboard entries")
     func clearsAllClipboardEntries() {
         var history = ClipboardHistory(limit: 3)

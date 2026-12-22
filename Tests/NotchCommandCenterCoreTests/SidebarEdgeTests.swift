@@ -24,4 +24,17 @@ struct SidebarEdgeTests {
         #expect(decoded.clipboardSidebarEdge == .left)
         #expect(decoded.clipboardSidebarDisplayID == 7)
     }
+
+    @Test("folding the groups is remembered; settings from before start unfolded")
+    func foldedGroupsRoundTrip() throws {
+        var settings = AppSettings.default
+        settings.clipboardGroupsFolded = true
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: data).clipboardGroupsFolded)
+
+        var older = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        older.removeValue(forKey: "clipboardGroupsFolded")
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: older))
+        #expect(!decoded.clipboardGroupsFolded)
+    }
 }

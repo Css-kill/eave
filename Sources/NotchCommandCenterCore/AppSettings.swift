@@ -338,6 +338,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var clipboardGroupShortcut: ShortcutMapping? = .optionCommand0
     /// Keeps the sidebar tucked against the screen edge, opening on hover.
     public var clipboardSidebarAutoHide = true
+    /// Leaves only the heading of the sidebar's groups, so what was copied
+    /// last is close to the top.
+    public var clipboardGroupsFolded = false
     public var languagePreference: LanguagePreference = .system
     public var clipboardSidebarEdge: SidebarEdge = .right
     /// The display the sidebar was last docked on; `nil` is the main one.
@@ -362,6 +365,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case clipboardGroupShortcut
         case clipboardGroupShortcutDisabled
         case clipboardSidebarAutoHide
+        case clipboardGroupsFolded
         case enabledModules
         case dimensions
         case displayPolicy
@@ -533,6 +537,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         }
         self.clipboardSidebarAutoHide = try container.decodeIfPresent(Bool.self, forKey: .clipboardSidebarAutoHide)
             ?? defaults.clipboardSidebarAutoHide
+        self.clipboardGroupsFolded = try container.decodeIfPresent(Bool.self, forKey: .clipboardGroupsFolded)
+            ?? defaults.clipboardGroupsFolded
         self.languagePreference = (try? container.decodeIfPresent(LanguagePreference.self, forKey: .languagePreference))
             .flatMap { $0 } ?? defaults.languagePreference
         self.clipboardSidebarEdge = (try? container.decodeIfPresent(SidebarEdge.self, forKey: .clipboardSidebarEdge))
@@ -559,6 +565,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try container.encodeIfPresent(clipboardGroupShortcut, forKey: .clipboardGroupShortcut)
         try container.encode(clipboardGroupShortcut == nil, forKey: .clipboardGroupShortcutDisabled)
         try container.encode(clipboardSidebarAutoHide, forKey: .clipboardSidebarAutoHide)
+        try container.encode(clipboardGroupsFolded, forKey: .clipboardGroupsFolded)
         try container.encode(languagePreference, forKey: .languagePreference)
         try container.encode(clipboardSidebarEdge, forKey: .clipboardSidebarEdge)
         try container.encodeIfPresent(clipboardSidebarDisplayID, forKey: .clipboardSidebarDisplayID)

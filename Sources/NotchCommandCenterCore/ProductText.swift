@@ -366,6 +366,8 @@ public enum ProductTextKey: String, CaseIterable, Sendable {
     case clipboardMoveUp
     case clipboardMoveDown
     case clipboardFilterGroup
+    case clipboardFoldGroups
+    case clipboardUnfoldGroups
     case clipboardGroupCopiedStep
     case clipboardCharacterCount
     case clipboardKeepOpen
@@ -663,6 +665,8 @@ public enum ProductText {
         .clipboardMoveUp: "Move up",
         .clipboardMoveDown: "Move down",
         .clipboardFilterGroup: "Groups",
+        .clipboardFoldGroups: "Hide groups",
+        .clipboardUnfoldGroups: "Show groups",
         .clipboardGroupCopiedStep: "Copied %d of %d",
         .clipboardCharacterCount: "%d characters",
         .clipboardKeepOpen: "Keep open while working elsewhere",
@@ -1013,6 +1017,8 @@ public enum ProductText {
         .clipboardMoveUp: "上移",
         .clipboardMoveDown: "下移",
         .clipboardFilterGroup: "粘贴组",
+        .clipboardFoldGroups: "收起粘贴组",
+        .clipboardUnfoldGroups: "展开粘贴组",
         .clipboardGroupCopiedStep: "已复制 %d/%d",
         .clipboardCharacterCount: "共 %d 字",
         .clipboardKeepOpen: "保持显示，切到其他窗口也不收起",

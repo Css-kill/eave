@@ -201,12 +201,29 @@ struct ClipboardSidebarView: View {
     }
 
     private var page: ClipboardHistoryPage {
-        ClipboardHistoryPage(entries: filteredEntries, index: state.pageIndex, perPage: ClipboardSidebarState.perPage)
+        ClipboardHistoryPage(
+            entries: filteredEntries,
+            index: state.pageIndex,
+            perPage: ClipboardSidebarState.perPage,
+            foldsGroups: areGroupsFolded
+        )
+    }
+
+    /// Searching, or asking for groups, shows them whether folded or not.
+    private var canFoldGroups: Bool { filter == .all && query.isEmpty }
+    private var areGroupsFolded: Bool { canFoldGroups && model.settings.clipboardGroupsFolded }
+
+    private func toggleGroups() {
+        state.finishRenaming(in: model.clipboard)
+        withAnimation(NotchMotion.animation(.listInsert)) {
+            state.pageIndex = 0
+            model.updateSettings { $0.clipboardGroupsFolded.toggle() }
+        }
     }
 
     @ViewBuilder
     private func list(_ page: ClipboardHistoryPage) -> some View {
-        if page.totalCount == 0 {
+        if page.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: model.clipboard.history.entries.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
                     .font(.system(size: 22, weight: .regular))
@@ -325,14 +342,21 @@ struct ClipboardSidebarView: View {
 
     private func sectionHeader(_ section: EntrySection) -> some View {
         HStack(spacing: 8) {
-            Text(section.title)
-                .font(.notchCaption)
-                .foregroundStyle(NotchTheme.textTertiary)
-            Spacer(minLength: 0)
-            if section.isGroups, let shortcut = model.settings.clipboardGroupShortcut {
-                Text(L10n.text(state.canPasteDirectly ? .clipboardGroupPasteHint : .clipboardGroupCopyHint, shortcut.symbolDisplay))
-                    .font(.notchCaptionDigits)
+            if section.isGroups, canFoldGroups {
+                Button(action: toggleGroups) {
+                    groupsHeading(section)
+                }
+                .buttonStyle(NotchTextButtonStyle())
+                .help(L10n.text(areGroupsFolded ? .clipboardUnfoldGroups : .clipboardFoldGroups))
+                .accessibilityLabel(Text(L10n.text(areGroupsFolded ? .clipboardUnfoldGroups : .clipboardFoldGroups)))
+            } else if section.isGroups {
+                groupsHeading(section)
                     .foregroundStyle(NotchTheme.textTertiary)
+            } else {
+                Text(section.title)
+                    .font(.notchCaption)
+                    .foregroundStyle(NotchTheme.textTertiary)
+                Spacer(minLength: 0)
             }
             if section.offersDirectPaste {
                 Button(L10n.text(.clipboardAllowDirectPaste)) {
@@ -354,10 +378,38 @@ struct ClipboardSidebarView: View {
             .background(Color.black)
     }
 
+    /// The whole width folds and unfolds the groups, not just the chevron.
+    private func groupsHeading(_ section: EntrySection) -> some View {
+        // Folded, a group something was dropped on can only light up here.
+        let isFlashing = areGroupsFolded && state.flashedGroupID != nil
+        return HStack(spacing: 5) {
+            Text(section.title)
+                .font(.notchCaption)
+            Text(verbatim: "\(section.count)")
+                .font(.notchCaptionDigits)
+                .foregroundStyle(isFlashing ? ClipboardKindFilter.group.tint : NotchTheme.textTertiary)
+            if canFoldGroups {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .rotationEffect(.degrees(areGroupsFolded ? 0 : 90))
+            }
+            Spacer(minLength: 8)
+            if let shortcut = model.settings.clipboardGroupShortcut {
+                Text(L10n.text(state.canPasteDirectly ? .clipboardGroupPasteHint : .clipboardGroupCopyHint, shortcut.symbolDisplay))
+                    .font(.notchCaptionDigits)
+                    .foregroundStyle(NotchTheme.textTertiary)
+            }
+        }
+        .contentShape(Rectangle())
+        .animation(NotchMotion.animation(.dataUpdate), value: isFlashing)
+    }
+
     private struct EntrySection {
         let title: String
         let entries: [ClipboardEntry]
         var isGroups = false
+        /// How many there are in all, for groups.
+        var count = 0
         var offersDirectPaste = false
     }
 
@@ -376,11 +428,16 @@ struct ClipboardSidebarView: View {
                 title: L10n.text(.clipboardFilterGroup),
                 entries: page.pinnedEntries.filter(\.isGroup),
                 isGroups: true,
+                count: page.groupCount,
                 offersDirectPaste: offersDirectPaste && pinned.isEmpty
             ),
             EntrySection(title: L10n.text(.clipboardToday), entries: today),
             EntrySection(title: L10n.text(.clipboardEarlier), entries: earlier)
-        ].filter { !$0.entries.isEmpty }
+        ].filter { section in
+            // Folded, the groups keep their heading on the first page.
+            !section.entries.isEmpty
+                || section.isGroups && areGroupsFolded && section.count > 0 && page.pageIndex == 0
+        }
     }
 
     // MARK: Footer

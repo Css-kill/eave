@@ -550,6 +550,8 @@ public struct ClipboardHistoryPage: Equatable, Sendable {
     public var pageCount: Int
     public var totalCount: Int
     public var perPage: Int
+    /// All groups there are, on this page or not, folded or not.
+    public var groupCount: Int
 
     public init(
         pinnedEntries: [ClipboardEntry],
@@ -557,7 +559,8 @@ public struct ClipboardHistoryPage: Equatable, Sendable {
         pageIndex: Int,
         pageCount: Int,
         totalCount: Int,
-        perPage: Int
+        perPage: Int,
+        groupCount: Int = 0
     ) {
         self.pinnedEntries = pinnedEntries
         self.recentEntries = recentEntries
@@ -565,16 +568,19 @@ public struct ClipboardHistoryPage: Equatable, Sendable {
         self.pageCount = max(1, pageCount)
         self.totalCount = max(0, totalCount)
         self.perPage = max(1, perPage)
+        self.groupCount = max(0, groupCount)
     }
 
     /// One page of `entries`: pinned ones first, by number, then groups, then
-    /// the rest. An index past the end gives the last page.
-    public init(entries: [ClipboardEntry], index: Int, perPage requestedPerPage: Int) {
+    /// the rest. An index past the end gives the last page. Folded groups are
+    /// on no page, and leave their room to the rest.
+    public init(entries: [ClipboardEntry], index: Int, perPage requestedPerPage: Int, foldsGroups: Bool = false) {
         let perPage = max(1, requestedPerPage)
         let pinned = entries.filter(\.isPinned)
         let numbered = pinned.filter { $0.pinSlot != nil }.sorted { ($0.pinSlot ?? 0) < ($1.pinSlot ?? 0) }
         let unnumbered = pinned.filter { $0.pinSlot == nil }
-        let ordered = numbered + unnumbered.filter { !$0.isGroup } + ClipboardHistory.groups(in: pinned) + entries.filter { !$0.isPinned }
+        let groups = ClipboardHistory.groups(in: pinned)
+        let ordered = numbered + unnumbered.filter { !$0.isGroup } + (foldsGroups ? [] : groups) + entries.filter { !$0.isPinned }
         let pageCount = max(1, (ordered.count + perPage - 1) / perPage)
         let pageIndex = min(max(0, index), pageCount - 1)
         let visible = ordered.dropFirst(pageIndex * perPage).prefix(perPage)
@@ -584,8 +590,14 @@ public struct ClipboardHistoryPage: Equatable, Sendable {
             pageIndex: pageIndex,
             pageCount: pageCount,
             totalCount: ordered.count,
-            perPage: perPage
+            perPage: perPage,
+            groupCount: groups.count
         )
+    }
+
+    /// Nothing to show, not even the heading of folded groups.
+    public var isEmpty: Bool {
+        totalCount == 0 && groupCount == 0
     }
 
     public var visibleEntriesCount: Int {
